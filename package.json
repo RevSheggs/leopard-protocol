@@ -1,0 +1,22 @@
+{
+  "name": "leopard-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A working protocol for long AI coding-agent sessions, and a checker that reads what the agent actually ran.",
+  "license": "Apache-2.0",
+  "author": "Olusegun Oluwatosin Ayoade",
+  "bin": {
+    "leopard-check": "leopard-check.js"
+  },
+  "files": [
+    "leopard-check.js",
+    "PROTOCOL.md",
+    "templates/"
+  ],
+  "scripts": {
+    "test": "node --test test/leopard-check.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
