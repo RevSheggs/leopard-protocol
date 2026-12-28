@@ -1,6 +1,6 @@
 # Leopard
 
-A working protocol for long AI coding-agent sessions, and a small checker that reads what the agent actually ran.
+A working protocol for long AI coding-agent sessions, and two small scripts that check it was followed.
 
 Long agent sessions drift in two ways: the agent stops to ask about things it could have decided, or it keeps going
 and reports work it cannot show. Leopard handles both. The agent drives on its own from slice to slice, logs each
@@ -11,6 +11,7 @@ failing test, then a passing one, then the project's gates, then one commit.
   rigmarole check (against fixes that cause the next round's findings), and "commands that lie".
 - **[leopard-check.js](leopard-check.js)** checks rule 2 against the session's record, not against the agent's own
   account of it.
+- **[leopard-stack.js](leopard-stack.js)** re-runs a stack of commits: each one's test must fail without it and pass with it.
 - **[templates/](templates/)** has a decision log to start from and an example `.leopard.json`.
 
 Free and open source under the Apache 2.0 licence.
@@ -120,10 +121,32 @@ same time span are listed, never judged on this session's runs.
   whether the tool reported an error.
 - It checks that tests ran and passed, not that they test the right thing.
 
+## Prove a stack of commits
+
+`leopard-stack` needs no Orunmila log, only git and your own commands. For each commit after `--base`, in a separate
+checkout, it runs the commit's `Test:` command on the code before it, with only its test files put in place (it must
+fail), then on the commit itself (it must pass), then each gate.
+
+```
+node leopard-stack.js --base <rev> --tree <a new folder outside the repository>
+```
+
+| Option | What it does |
+|---|---|
+| `--base <rev>` | Where the stack starts; this commit is not included (required). |
+| `--tree <dir>` | The separate checkout, made as a git worktree when it does not exist (required). |
+| `--tip <rev>` | Where the stack ends, if not `HEAD`. |
+| `--gate "<command>"` | Use this gate in place of the ones in `.leopard.json` (repeatable). |
+| `--each "<command>"` | Add a gate (repeatable). |
+| `--json` | Print the full result as JSON. |
+
+It exits 0 only when every commit is shown, 1 when one is not, and 2 on a usage error. **It runs the commands written in
+the commits, so use it only on commits you trust.** It does not say whether the test was seen to fail before the code was
+written; that is `leopard-check`'s job. The worktree stays afterwards: `git worktree remove <dir>` takes it away.
+
 ## Tested on
 
-The checker's tests build throwaway git repositories and made-up event logs, so they touch nothing outside the
-system's temporary folder. CI runs them on Linux, macOS and Windows, on Node 18 and 22.
+The scripts' tests build throwaway git repositories and made-up event logs in the system's temporary folder. CI runs them on Linux, macOS and Windows, on Node 18 and 22.
 
 ## Licence
 

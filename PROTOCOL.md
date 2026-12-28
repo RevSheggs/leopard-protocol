@@ -24,6 +24,10 @@ Before the first write, list the slices in order. Each slice names its failing t
 done. No test, no slice. A change no test can show (prose, configuration) names the check that would catch it being
 wrong. The list is the order of work; changing it is a decision (rule 5).
 
+- **Main steps come before repairs found on the way.** A repair to what the current step touches is made in that step,
+  test first.
+- **A fix covers the general case and each scenario the reporter named**, each with its own test.
+
 ## Rule 2. Strike: red, green, gate, commit
 
 For each slice:
@@ -55,9 +59,28 @@ criterion written first.
 An error found after a commit is disclosed in the next message and fixed as a slice of its own. It is never folded
 quietly into later work.
 
+Lessons added from long use of this rule:
+
+- **A planted fault that survives means a weak test.** Strengthen the test; never drop the fault. If every planted fault
+  survives at once, the test runner is wrong: look there first.
+- **A check that passes the first time it is run** is shown failing on a fault made on purpose before it is believed.
+- **Slow gates may run per group.** When the full suite or coverage is slow, each slice keeps its own red, green, quick
+  gates and commit, and the slow gates run once for a small group of slices. If the group fails, run every slice of it
+  alone, to the last, whatever the first ones show. While you work this way, list only the quick gates in
+  `.leopard.json`: the checker expects every gate listed there after each slice.
+- **Prove the stack.** `leopard-stack` runs each commit's own test on the code before it (it must fail) and on the
+  commit (it must pass).
+- **Trailers must be ones git reads**: all of them in one last paragraph, with no blank line between them.
+- **Independent checks run side by side**, each with its own output file and exit code. A slice's own test misses its
+  neighbours, so run the suites that read the same module too.
+- **A change to what is read, judged or counted is replayed over real past records**, before and after, and a sample of
+  what changed is read. A rule that makes a true statement read as false does not land.
+- **Read the last push's CI before the next push.** Each slice names the operating systems it has not run on yet.
+- **Tests leave nothing running**, and nothing outside their own temporary folder.
+
 ## Rule 3. Evidence, not narration
 
-Every message the agent sends has these parts, in this order:
+A closing report has these parts, in this order:
 
 - **Changed**: the commits and files.
 - **Evidence**: for each claim, the command and its exit code, the file path, or the test's name.
@@ -65,6 +88,11 @@ Every message the agent sends has these parts, in this order:
 - **Decisions**: the decisions rule 5 made this turn, by number (only when there are some).
 
 A claim with no evidence entry is not written. No restating the plan, no narrating checks.
+
+- **Write for the owner, in plain words**: what the change does for a user first, then what shows it.
+- **A limit is a claim too.** Before writing "this cannot be done", try it or look it up; otherwise say "not checked".
+- **Read what you count.** Every hit behind a quoted number is read before the number is given.
+- **Lead with the fix.** A notice or a "known limit" is never offered in place of one.
 
 When an automated checking tool flags a sentence, the agent checks the finding once against the turn it names. If
 it holds, fix the sentence. If it does not, say why in one line and reply no further on that thread. Endless replies
@@ -114,6 +142,17 @@ and re-ranked at each phase's end. Entries below it keep their numbers and order
 
 A decision stands until the owner repeals it. The work never waits for the owner to read the log. A repeal undoes
 the decision and the work built on it, as slices of their own.
+
+### Progress reports
+
+While a run is working, the agent sends a short report at least once an hour: what is done since the last one, with its
+evidence; what is in progress; and the work to go, in order. It carries a time stamp in the owner's own time zone.
+
+- **The report never stops the work.** It is written between two steps, and the next step follows it at once. It asks the
+  owner nothing unless a hard stop has been reached.
+- **The clock is read, not guessed.** Each look at a background run or a gate also reads the time, and the first reading
+  an hour or more past the last report is followed by a report.
+- **When the owner asks for one**, it comes before the next step, whatever is running.
 
 ---
 
@@ -180,5 +219,8 @@ before the slice's first write, a passing run after its last write, and each gat
 shown" where the record cannot tell, and never guesses. See the [README](README.md) for how to run it and its
 limits.
 
-Leopard works without the checker: rules 1 to 5 are habits an agent can keep with no tool at all. The checker turns
+`leopard-stack` answers a different question, with git alone: does each commit's test really fail without that commit
+and pass with it?
+
+Leopard works without either script: rules 1 to 5 are habits an agent can keep with no tool at all. The checker turns
 rule 2 from a promise into a record anyone can check.
