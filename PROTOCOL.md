@@ -50,7 +50,7 @@ For each slice:
    Decision: <decision number>   (one line per decision this slice rests on, if any)
    ```
 
-   Before committing, after staging and in its own call, run the checker
+   If the checker is set up: before committing, after staging and in its own call, run it
    (`leopard-check --session <id> --pending --test "<command>"`) and commit only if it exits 0.
 
 A slice that touches secrets, redaction or real user data gets a cold check **before** its commit, with its pass
@@ -69,7 +69,7 @@ Lessons added from long use of this rule:
   alone, to the last, whatever the first ones show. While you work this way, list only the quick gates in
   `.leopard.json`: the checker expects every gate listed there after each slice.
 - **Prove the stack.** `leopard-stack` runs each commit's own test on the code before it (it must fail) and on the
-  commit (it must pass).
+  commit (it must pass). A commit that changes no test has no failing run to show.
 - **Trailers must be ones git reads**: all of them in one last paragraph, with no blank line between them.
 - **Independent checks run side by side**, each with its own output file and exit code. A slice's own test misses its
   neighbours, so run the suites that read the same module too.
@@ -191,8 +191,8 @@ The method:
 | E | **Checkers get the diff since the last check** and tag each finding: caused by a fix, there before, or an omission. |
 | F | **No edits from memory**: every edit's old text comes from a fresh read of the current file. |
 
-**The stop rule.** If the findings caused by fixes do not fall from one round to the next, stop patching, report the
-numbers to the owner, and propose a change of method. Two rounds in a row of growth outside checklist rows give the
+**The stop rule.** If the findings caused by fixes do not fall from one round to the next, stop patching and
+change method, with the numbers in the decision log (rule 4). Two rounds in a row of growth outside checklist rows give the
 same signal.
 
 ## Commands that lie
@@ -208,19 +208,20 @@ Some command lines report success when the command failed. The common ones:
 
 The fix for the first two is the same: run each test or gate **alone** in its own call, output redirected to a file
 (`npm test > out.txt 2>&1`), and take the exit code from that call's own record. The checker counts only runs made
-this way.
+alone.
 
 ## The checker
 
 `leopard-check` reads what [Orunmila](https://github.com/RevSheggs/orunmila) recorded for a session: every command
 the agent ran with its exit code, and every file write, both from the agent's own hooks and from a watcher on the
 disk. For each commit with a `Slice:` trailer, it shows whether the record holds a failing run of the `Test:` command
-before the slice's first write, a passing run after its last write, and each gate run alone after that. It says "not
+before the slice's first write outside the test folders, a passing run after its last write, and each gate run alone
+after that. It says "not
 shown" where the record cannot tell, and never guesses. See the [README](README.md) for how to run it and its
 limits.
 
-`leopard-stack` answers a different question, with git alone: does each commit's test really fail without that commit
-and pass with it?
+`leopard-stack` answers a different question, with git alone: does each commit's changed test really fail without that
+commit and pass with it?
 
 Leopard works without either script: rules 1 to 5 are habits an agent can keep with no tool at all. The checker turns
 rule 2 from a promise into a record anyone can check.

@@ -95,9 +95,11 @@ test('a Test: line that is more than one command is refused', () => {
   assert.strictEqual(c.shown, false);
 });
 
-test('usage errors exit 2: no commits, and the repository itself as the tree', () => {
+test('usage errors exit 2: no commits, the repository itself or a plain folder as the tree, an unknown revision', () => {
   const t = makeRepo();
   assert.strictEqual(stack(t).code, 2);
   commit(t.repo, { 'a.js': 'module.exports = 2;\n', 'test/a.test.js': wants(2) }, 'feat: 2', TRAILERS);
   assert.strictEqual(stack({ repo: t.repo, tree: t.repo }).code, 2);
+  assert.strictEqual(stack(t, '--tip', 'no-such-rev').code, 2);
+  assert.strictEqual(stack({ repo: t.repo, tree: fs.mkdtempSync(path.join(os.tmpdir(), 'leopard-plain-')) }).code, 2);
 });

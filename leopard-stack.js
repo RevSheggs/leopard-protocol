@@ -20,7 +20,7 @@
  *
  * It RUNS each commit's Test: command and the gates: use it only on commits you trust.
  *
- * Exit 0 only when every commit is shown; 1 when one is not; 2 on a usage error, no commit, or a tree with changes in it.
+ * Exit 0 only when every commit is shown; 1 when one is not; 2 on a usage or git error, no commit, or a tree with changes in it.
  *
  * Limits: a red that failed because the test could not load its module counts as a red (a new module has no other); the
  * first line of its failure is printed, to be read. A commit that changes no test file, or only test files, has no red
@@ -140,4 +140,8 @@ function main() {
   process.exit(bad ? 1 : 0);
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  usage(err.message);
+}

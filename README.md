@@ -11,7 +11,7 @@ failing test, then a passing one, then the project's gates, then one commit.
   rigmarole check (against fixes that cause the next round's findings), and "commands that lie".
 - **[leopard-check.js](leopard-check.js)** checks rule 2 against the session's record, not against the agent's own
   account of it.
-- **[leopard-stack.js](leopard-stack.js)** re-runs a stack of commits: each one's test must fail without it and pass with it.
+- **[leopard-stack.js](leopard-stack.js)** re-runs a stack of commits: each one's new test must fail without it and pass with it.
 - **[templates/](templates/)** has a decision log to start from and an example `.leopard.json`.
 
 Free and open source under the Apache 2.0 licence.
@@ -62,7 +62,7 @@ It reads `~/.orunmila/events.jsonl` (or `$ORUNMILA_HOME/events.jsonl`) and the g
 | `--session <id>` | The agent session to check (required). |
 | `--repo <dir>` | The repository, if not the current folder. |
 | `--log <file>` | Another event log. |
-| `--gate` | Exit 1 unless every slice this session committed is shown. Also exits 1 when there is none: a gate over nothing is not a pass. |
+| `--gate` | Exit 1 unless every slice this session committed is shown. Also exits 1 when there is none (a gate over nothing is not a pass), or when a Slice commit in the session's time span has no recorded maker. |
 | `--pending --test "<command>"` | Check the staged slice **before** committing it. Exit 0 only when it is shown. |
 | `--gate-command "<command>"` | Add a gate (repeatable), on top of `.leopard.json`. |
 | `--include-sub-agents` | Count the session's sub-agents' runs and writes as its own. |
@@ -125,7 +125,8 @@ same time span are listed, never judged on this session's runs.
 
 `leopard-stack` needs no Orunmila log, only git and your own commands. For each commit after `--base`, in a separate
 checkout, it runs the commit's `Test:` command on the code before it, with only its test files put in place (it must
-fail), then on the commit itself (it must pass), then each gate.
+fail), then on the commit itself (it must pass), then each gate. A commit that changes no test file, or only test files,
+has no failing run to show and is judged on the other two; the output says so.
 
 ```
 node leopard-stack.js --base <rev> --tree <a new folder outside the repository>
@@ -140,9 +141,11 @@ node leopard-stack.js --base <rev> --tree <a new folder outside the repository>
 | `--each "<command>"` | Add a gate (repeatable). |
 | `--json` | Print the full result as JSON. |
 
-It exits 0 only when every commit is shown, 1 when one is not, and 2 on a usage error. **It runs the commands written in
+It exits 0 only when every commit is shown, 1 when one is not, and 2 on a usage or git error. Commands run without a
+shell, so wildcards and variables are not expanded. **It runs the commands written in
 the commits, so use it only on commits you trust.** It does not say whether the test was seen to fail before the code was
-written; that is `leopard-check`'s job. The worktree stays afterwards: `git worktree remove <dir>` takes it away.
+written; that is `leopard-check`'s job. The worktree stays afterwards, with a link to your `node_modules` if you have one:
+`git worktree remove --force <dir>` takes it away.
 
 ## Tested on
 
